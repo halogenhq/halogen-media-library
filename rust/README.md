@@ -7,7 +7,7 @@ Spatie's [laravel-medialibrary](https://github.com/spatie/laravel-medialibrary-r
 The crate has no release yet, so add it to your application from its repository:
 
 ```shell
-cargo add halogen-media-library --git https://github.com/halogenhq/halogen-media-library --branch release/0.5
+cargo add halogen-media-library --git https://github.com/halogenhq/halogen-media-library --branch release/0.5 --branch release/0.5
 ```
 
 Add `--features s3` for a collection on an S3 disk.
