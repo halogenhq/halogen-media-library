@@ -4,10 +4,10 @@ Spatie's [laravel-medialibrary for Go](https://github.com/spatie/laravel-mediali
 
 ## Installation
 
-The module has no release yet. It requires Halogen 0.5.0, which is on Halogen's `release/0.5` until its release, and Laravel for Go 0.4. Add it at the commit of its own `release/0.5`, since `go get` takes no branch with a slash in its name:
+The module requires Halogen 0.5 on Laravel 0.4:
 
 ```shell
-go get "github.com/halogenhq/halogen-media-library/go@$(git ls-remote https://github.com/halogenhq/halogen-media-library release/0.5 | cut -f1)"
+go get github.com/halogenhq/halogen-media-library/go@v0.1.0
 ```
 
 Say who sees the Media page and who changes the media there:
@@ -163,7 +163,7 @@ A record's field keeps to its record, whose own scope and policy decide who sees
 
 ## Roles
 
-The panel lists the Media page's checks among its abilities, by the names that the Rust edition gives them too, so a role that a permissions editor stores holds in both. A grant hook, `Panel.AuthorizeFunc`, answers them before `MediaUser` does:
+The panel lists the Media page's checks among its abilities, by the names that Halogen for Laravel Rust gives them too, so a role that a permissions editor stores holds in both. A grant hook, `Panel.AuthorizeFunc`, answers them before `MediaUser` does:
 
 | Ability | Decides | Unless a hook answers |
 |---|---|---|
@@ -190,7 +190,7 @@ The field and the thumbnails check nothing of their own: a record's media follow
 
 Spatie's own settings, such as `MEDIA_DISK`, `MEDIA_MAX_FILE_SIZE` and `MEDIA_QUEUE`, are in its [documentation](https://github.com/spatie/laravel-medialibrary-go/tree/main/docs).
 
-The plugin's elements are served at `/vendor/media-library-panel/`, the same path in both editions, beside Spatie's `media-library`.
+The plugin's elements are served at `/vendor/media-library-panel/`, the same path in both languages, beside Spatie's `media-library`.
 
 ## What it leaves out
 
@@ -201,7 +201,9 @@ The plugin's elements are served at `/vendor/media-library-panel/`, the same pat
 
 ## Compatibility
 
-The module has no release yet, since it requires a commit of Halogen, whose Go edition has none. Both follow once Halogen tags 0.5.
+| github.com/halogenhq/halogen-media-library/go | halogenhq.dev/halogen |
+|---|---|
+| v0.1 | v0.5 |
 
 ## Development
 

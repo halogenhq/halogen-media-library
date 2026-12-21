@@ -4,10 +4,10 @@ Spatie's [laravel-medialibrary](https://github.com/spatie/laravel-medialibrary-r
 
 ## Installation
 
-The crate has no release yet, so add it to your application from its repository:
+The crate requires Halogen 0.5 on Laravel 0.4:
 
 ```shell
-cargo add halogen-media-library --git https://github.com/halogenhq/halogen-media-library --branch release/0.5
+cargo add halogen-media-library
 ```
 
 Add `--features s3` for a collection on an S3 disk.
@@ -162,7 +162,7 @@ A record's field keeps to its record, whose own scope and policy decide who sees
 
 ## Roles
 
-The panel lists the Media page's checks among its abilities, by the names that the Go edition gives them too, so a role that a permissions editor stores holds in both. A grant hook, `Panel::authorize_with`, answers them before `MediaUser` does:
+The panel lists the Media page's checks among its abilities, by the names that Halogen for Laravel Go gives them too, so a role that a permissions editor stores holds in both. A grant hook, `Panel::authorize_with`, answers them before `MediaUser` does:
 
 | Ability | Decides | Unless a hook answers |
 |---|---|---|
@@ -215,8 +215,6 @@ DATABASE_URL=postgres://127.0.0.1/media cargo test
 ```
 
 Their meetup has a photos collection on a public disk and a scans collection on a private disk that signs no URL. They save through the panel's upload route and its write path, and use a user of their own, since a model's resource queues its actions' runs with the user.
-
-crates.io trusts the `release` workflow once it has the crate, so publish the first version by hand with an API token, before its tag. Then name the repository, `release.yml` and the `release` environment as the crate's trusted publisher.
 
 ## License
 
