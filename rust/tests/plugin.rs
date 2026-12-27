@@ -23,7 +23,7 @@ use laravel::testing::prelude::*;
 
 pub mod support;
 
-use support::{Meetup, User, ada, bao, configure, create, meetup, panel};
+use support::{Meetup, User, ada, bao, cam, configure, create, meetup, panel};
 
 type MediaPage = MediaResource<User>;
 
@@ -144,10 +144,42 @@ async fn the_media_page_lists_every_collection_for_whoever_may_see_it(app: Appli
         .assert_ok()
         .assert_halogen()
         .equals("records.data.0.name", "crowd")
-        .equals("records.data.0.owner_type", "meetup")
+        .equals("records.data.0.owner", "Rust meetup")
         .equals("records.data.0.collection", "photos")
         .equals("records.data.0.kind", "image")
         .equals("records.data.1.name", "stage");
+    Ok(())
+}
+
+#[laravel::test(app = create)]
+async fn the_media_page_names_and_links_the_owner_for_whoever_may_read_it(app: Application) -> laravel::Result<()> {
+    let open = meetup("Rust meetup").await?;
+    let secret = meetup("Secret meetup").await?;
+    photo(&open, "stage.png").await?;
+    photo(&secret, "crowd.png").await?;
+    let url = |meetup: &Meetup| format!("http://localhost/admin/meetups/{}", meetup.id);
+
+    app.halogen::<User>()
+        .index::<MediaPage>()
+        .acting_as(&bao())
+        .await
+        .assert_halogen()
+        .equals("records.data.0.owner", "Secret meetup")
+        .equals("records.data.0.$cells.owner.description", "meetup")
+        .equals("records.data.0.$cells.owner.url", url(&secret) + "/edit")
+        .equals("records.data.1.owner", "Rust meetup")
+        .equals("records.data.1.$cells.owner.url", url(&open) + "/edit");
+
+    app.halogen::<User>()
+        .index::<MediaPage>()
+        .acting_as(&cam())
+        .await
+        .assert_halogen()
+        .equals("records.data.0.owner", "meetup")
+        .equals("records.data.0.$cells.owner.description", secret.id.to_string())
+        .missing("records.data.0.$cells.owner.url")
+        .equals("records.data.1.owner", "Rust meetup")
+        .equals("records.data.1.$cells.owner.url", url(&open));
     Ok(())
 }
 
@@ -207,7 +239,7 @@ async fn whoever_manages_the_library_renames_and_deletes(app: Application) -> la
     };
 
     panel
-        .call_action::<MediaPage, RenameMedia>(stage.id, rename())
+        .call_action::<MediaPage, RenameMedia<User>>(stage.id, rename())
         .acting_as(&bao())
         .await
         .assert_forbidden();
@@ -218,7 +250,7 @@ async fn whoever_manages_the_library_renames_and_deletes(app: Application) -> la
         .assert_forbidden();
 
     panel
-        .call_action::<MediaPage, RenameMedia>(stage.id, rename())
+        .call_action::<MediaPage, RenameMedia<User>>(stage.id, rename())
         .acting_as(&ada())
         .await;
     let library = laravel::resolve::<MediaLibrary>().await?;
@@ -241,7 +273,7 @@ async fn an_original_downloads_and_its_conversions_regenerate_on_the_queue(app: 
     let panel = app.halogen::<User>();
 
     let started = panel
-        .call_action::<MediaPage, DownloadMedia>(stage.id, ())
+        .call_action::<MediaPage, DownloadMedia<User>>(stage.id, ())
         .acting_as(&bao())
         .header("x-inertia", "true")
         .await;
@@ -255,12 +287,12 @@ async fn an_original_downloads_and_its_conversions_regenerate_on_the_queue(app: 
 
     let queue = queue::fake();
     panel
-        .call_action::<MediaPage, RegenerateConversions>(stage.id, ())
+        .call_action::<MediaPage, RegenerateConversions<User>>(stage.id, ())
         .acting_as(&bao())
         .await
         .assert_forbidden();
     panel
-        .call_action::<MediaPage, RegenerateConversions>(stage.id, ())
+        .call_action::<MediaPage, RegenerateConversions<User>>(stage.id, ())
         .acting_as(&ada())
         .await;
     queue.assert_pushed_times::<RegenerateMedia>(1);
@@ -274,7 +306,7 @@ async fn a_user_regenerates_a_media_s_conversions_three_times_an_hour(app: Appli
     let panel = app.halogen::<User>();
     let regenerate = || {
         panel
-            .call_action::<MediaPage, RegenerateConversions>(stage.id, ())
+            .call_action::<MediaPage, RegenerateConversions<User>>(stage.id, ())
             .acting_as(&ada())
     };
 
