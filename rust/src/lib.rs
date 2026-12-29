@@ -1,5 +1,5 @@
 //! Spatie's [media library](spatie_medialibrary) in a Halogen panel: a field that uploads, orders, renames,
-//! crops and deletes the media of one collection of a record, thumbnails for a record's list and View
+//! crops and deletes the media of one collection of a record, their images in a record's list and on its View
 //! page, and a Media page over every collection.
 //!
 //! The field keeps its value in Spatie's `media` table, through Halogen's related value:
@@ -20,19 +20,28 @@
 //! ))
 //! ```
 //!
+//! Halogen's image column and entry show the collection:
+//!
+//! ```ignore
+//! ImageColumn::related("photos", MediaCollection::new(photos()).preview("thumb")).square().limit(3)
+//! ImageEntry::related::<MediaCollection<Meetup>>("photos").wrap()
+//! ```
+//!
 //! The application's user says who sees the Media page and who changes the media there, through
 //! [`MediaUser`]. In a record's form, the record's own policy decides, as for any field.
 
 mod collection;
+mod existing;
 mod field;
 mod links;
 mod page;
 mod placement;
 mod policy;
-mod thumbnails;
+
+use std::sync::OnceLock;
 
 use halogen::cluster::ClusterInfo;
-use halogen::custom::{CustomEntry, CustomField};
+use halogen::custom::CustomField;
 use halogen::i18n::Label;
 use halogen::{AnyPanel, AssetModule, Cluster, CustomElements, Panel, PanelId, Plugin};
 use laravel::config::{Config, Env};
@@ -43,14 +52,15 @@ use laravel::http::middleware::ValidateSignature;
 pub use spatie_medialibrary;
 
 pub use self::collection::MediaCollection;
-pub use self::field::{Crop, KeptMedia, MediaItem, MediaUpload, MediaUploadLabels, MediaUploadProps, NewMedia};
+pub use self::field::{
+    Crop, ExistingMedia, KeptMedia, MediaItem, MediaUpload, MediaUploadLabels, MediaUploadProps, NewMedia,
+};
 pub use self::page::{
     DownloadMedia, MediaFile, MediaFiles, MediaKind, MediaResource, RegenerateConversions, RegenerateMedia,
     RenameInput, RenameMedia,
 };
 pub use self::placement::Placement;
 pub use self::policy::{CheckUser, MediaPolicy, MediaUser};
-pub use self::thumbnails::{MediaThumbnails, MediaThumbnailsProps, Thumbnail, Thumbnails};
 
 /// The plugin's asset module and the files that it imports, which the crate embeds.
 const BUNDLE: Embedded = laravel::embed!("dist");
@@ -58,7 +68,7 @@ const BUNDLE: Embedded = laravel::embed!("dist");
 // is registered again.
 const NAMESPACE: &str = "media-library-panel";
 
-/// Spatie's media library in the panel: the field's and the thumbnails' elements, and the Media page.
+/// Spatie's media library in the panel: the field's element and the Media page.
 #[derive(Clone, Default)]
 pub struct MediaLibraryPlugin {
     cluster: Option<ClusterInfo>,
@@ -66,6 +76,8 @@ pub struct MediaLibraryPlugin {
     navigation_label: Option<Label>,
     preview: Option<String>,
     across_tenants: bool,
+    // Whether the request's user may open the Media page, by the panel's user type, which a field doesn't know.
+    opens_media_page: OnceLock<fn() -> policy::Answer>,
 }
 
 impl MediaLibraryPlugin {
@@ -93,8 +105,9 @@ impl MediaLibraryPlugin {
         self
     }
 
-    /// Lets the Media page of a panel with tenants list every tenant's media, for a panel whose users who see the
-    /// page may see them all, such as the application's own staff. Without it, such a panel fails to boot.
+    /// Lets the Media page of a panel with tenants list every tenant's media, and a field with
+    /// [`existing_media`](MediaCollection::existing_media) offer them, for a panel whose users who see the page may see
+    /// them all, such as the application's own staff. Without it, such a panel fails to boot.
     pub fn across_tenants(mut self) -> Self {
         self.across_tenants = true;
         self
@@ -102,6 +115,13 @@ impl MediaLibraryPlugin {
 
     pub(crate) fn page_preview(&self) -> Option<&str> {
         self.preview.as_deref()
+    }
+
+    pub(crate) async fn opens_media_page(&self) -> laravel::Result<bool> {
+        match self.opens_media_page.get() {
+            Some(opens) => opens().await,
+            None => Ok(false),
+        }
     }
 
     fn placement(&self) -> Placement {
@@ -128,10 +148,11 @@ impl<U: MediaUser, P: PanelId> Plugin<U, P> for MediaLibraryPlugin {
     }
 
     fn register(&self, panel: Panel<U, P>, _config: &()) -> Panel<U, P> {
+        let _ = self.opens_media_page.set(policy::opens_media_page::<U>);
         panel
             .asset_module(
                 AssetModule::embedded(CustomElements, NAMESPACE, BUNDLE, "media-library.js")
-                    .components([MediaUpload::COMPONENT, <MediaThumbnails as CustomEntry>::COMPONENT])
+                    .components([MediaUpload::COMPONENT])
                     .stylesheets(["media-library.css"])
                     .schema(1),
             )

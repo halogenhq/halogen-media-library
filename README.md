@@ -7,8 +7,8 @@ Upload images and files to the records of your [Halogen](https://halogenhq.dev) 
   <img src="https://raw.githubusercontent.com/halogenhq/plugins/main/listings/media-library/cover-light.webp" alt="The Photos page: three meetup photos, each with its name, its thumbnail, its owner, its collection and its size">
 </picture>
 
-- A field to upload, reorder, rename, crop and delete files.
-- Thumbnails in lists and on record pages.
+- A field to upload, reorder, rename, crop and delete files, and to reuse a file of another record.
+- Images in lists and on record pages.
 - Private files behind links that expire.
 - A page to search and manage the files of every record.
 
@@ -30,4 +30,4 @@ This plugin is developed in [`plugins/media-library`](https://github.com/halogen
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The upload field is built with [Lit](https://lit.dev) and draws [Lucide](https://lucide.dev)'s icons, whose licenses each package carries in `dist/licenses.md`.
