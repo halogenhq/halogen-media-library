@@ -1,12 +1,12 @@
 module github.com/halogenhq/halogen-media-library/go
 
-go 1.27
+go 1.27.5
 
 require (
 	github.com/google/uuid v1.6.0
 	github.com/spatie/laravel-medialibrary-go v0.1.4
 	go.laravel.com v0.7.0
-	halogenhq.dev/halogen v0.10.0
+	halogenhq.dev/halogen v0.10.1
 )
 
 require (
